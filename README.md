@@ -1,15 +1,31 @@
-# VividAudio: Multi-Event Reference-Conditioned Video-to-Audio Generation
+# [AAAI 2027] VividAudio: Multi-Event Reference-Conditioned Video-to-Audio Generation
 
-VividAudio generates audio for video using reference sounds and text prompts.
-This repository includes
-standard/Router inference, distributed training, and the data construction
-pipeline used by training.
+### [[Paper]](https://arxiv.org/pdf/2611.32458) [[Model Weights]](https://huggingface.co/LeyRio/AudioDirector/blob/main/vividaudio.pth) [[Citation]](#citation)
+
+**You Li, Dewei Zhou, Fan Ma, Dongliang He, Yi Yang**
+
+Zhejiang University · ByteDance
+
+VividAudio lets you choose how each event in a video sounds. Give each event
+a reference recording and a target time span. For example, you can use one
+recording for footsteps at 0–2 seconds and another for a door closing at 4–5
+seconds. VividAudio aligns the references on a shared timeline (TACO-Ref)
+and uses both local event cues and clip-wide acoustic context to generate
+the soundtrack.
+
+## 🔥 News
+
+- **VividAudio has been accepted at AAAI 2027.**
+- The [model checkpoint](#model-checkpoint), inference scripts, training code,
+  and data preparation pipeline are available.
 
 ## Install
 
 Python 3.10 or newer and a CUDA-enabled PyTorch installation are required.
 
 ```bash
+git clone https://github.com/LeyRio/VividAudio.git
+cd VividAudio
 pip install torch torchvision torchaudio
 pip install -e .
 chmod +x infer.sh
@@ -46,11 +62,14 @@ $DATA_PREFIX/
 
 ## Model Checkpoint
 
-Model weights are not included in this repository. To run the examples,
-place the VividAudio SFT checkpoint at the following path.
+Download [`vividaudio.pth`](https://huggingface.co/LeyRio/AudioDirector/blob/main/vividaudio.pth) from Hugging Face
+(10.08 GB). Run the following from the repository root. The auxiliary
+models listed under `DATA_PREFIX` are required separately.
 
-```text
-checkpoints/vividaudio.pth
+```bash
+mkdir -p checkpoints
+curl -fL -C - -o checkpoints/vividaudio.pth \
+  https://huggingface.co/LeyRio/AudioDirector/resolve/main/vividaudio.pth
 ```
 
 This is the 400,000-step SFT checkpoint used by the original benchmark and
@@ -59,7 +78,7 @@ conditioning and decoupled global RAG with a Q-Former extractor configured
 with 32 queries and 8 layers. The bundled `infer.sh` sets these values
 explicitly.
 
-Verify the copied file before use:
+Verify the downloaded file before use:
 
 ```bash
 sha256sum checkpoints/vividaudio.pth
@@ -85,16 +104,17 @@ Inference accepts JSON Lines. Each line is one request:
 ```
 
 The three `rag_*` arrays are parallel. Each reference interval is placed at
-its corresponding generation interval. See `example_requests.jsonl`.
+its corresponding generation interval. Times are in seconds. Edit the paths in
+[`example_requests.jsonl`](./example_requests.jsonl) before running inference.
 
-## Run
+## Inference
 
 Standard local/global dual-path inference:
 
 ```bash
 ./infer.sh \
   checkpoints/vividaudio.pth \
-  /path/to/requests.jsonl \
+  ./example_requests.jsonl \
   ./output \
   normal \
   /path/to/data_root
@@ -105,7 +125,7 @@ Event-local Router inference with the same checkpoint:
 ```bash
 ./infer.sh \
   checkpoints/vividaudio.pth \
-  /path/to/requests.jsonl \
+  ./example_requests.jsonl \
   ./output_router \
   router \
   /path/to/data_root
@@ -185,3 +205,22 @@ VividAudio is distributed under the MIT License and includes third-party
 components under their respective terms. See [`LICENSE`](./LICENSE),
 [`NOTICE`](./NOTICE), and
 [`THIRD_PARTY_LICENSES.md`](./THIRD_PARTY_LICENSES.md).
+
+## 📮 Contact
+
+For questions about VividAudio, contact [You Li](mailto:uli2000@zju.edu.cn).
+
+<a id="citation"></a>
+## 📚 Citation
+
+If you use VividAudio in your research, please cite our paper.
+
+```bibtex
+@inproceedings{li2027vividaudio,
+  title     = {{VividAudio}: Multi-Event Reference-Conditioned Video-to-Audio Generation},
+  author    = {Li, You and Zhou, Dewei and Ma, Fan and He, Dongliang and Yang, Yi},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027},
+  url       = {https://arxiv.org/abs/2611.32458}
+}
+```
